@@ -146,5 +146,6 @@ $("ideas").addEventListener("click",e=>{const b=e.target.closest("button");if(b)
 document.addEventListener("keydown",e=>{
  if(e.key==="/"&&!/input|textarea/i.test(document.activeElement.tagName)&&!D.classList.contains("open")){e.preventDefault();($("main").hidden?$("qSm"):$("qBig")).focus()}});
 addEventListener("popstate",()=>{closeD(false);route()});
+try{$("year").textContent=new Date().getFullYear()}catch(_){}
 route();
 })();

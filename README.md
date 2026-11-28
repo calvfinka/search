@@ -27,7 +27,14 @@ tools/sync.py         salin data dari gowithdme.com
 Uji lokal: `python3 -m http.server 8000` lalu buka `http://localhost:8000/`.
 
 ## Menyambung data
-Data dibaca langsung dari `https://gowithdme.com/data/events.json` dan `posts.json` (otomatis ikut terbaru), disimpan 5 menit di sessionStorage, cadangan ke `data/`. Pola URL hasil: event `/id/e/<slug>`, blog `/blog/<kategori>/<slug>`. Jika pola di situs induk berubah, ubah di `build()` pada `js/engine.js`.
+Event dibaca **langsung dari Supabase situs utama** (`EVENTS_SOURCE: "live"` di `js/config.js`, kunci anon publik yang sama, `status=published`), jadi event baru muncul seketika. Urutan cadangan: Supabase, lalu `https://gowithdme.com/data/events.json`, lalu salinan `data/events.json`. Hasil disimpan 5 menit di sessionStorage. Ubah ke `"static"` untuk menghemat egress Supabase (event baru tertunda sampai ±1 jam).
+
+**Tautan event baru tidak 404:** halaman statis `/id/e/<slug>` baru ada setelah workflow situs utama membangun ulang. Mesin membandingkan slug dengan `events.json` situs utama; event yang belum ada di sana ditautkan ke `gowithdme.com/id/event?e=<slug>` (halaman Event membukanya langsung). Bila `events.json` tidak terjangkau, event yang dibuat < 24 jam lalu diperlakukan sebagai baru.
+
+**Blog** sudah pindah: tautan memakai `BLOG_URL` (`https://blog.gowithdme.com/<kategori>/<slug>`). Daftar tulisan dibaca dari `https://blog.gowithdme.com/index.json` (`BLOG_INDEX_URL`), jadi tulisan baru ikut tercari setelah build blog selesai. Isi lengkap dicocokkan dari `posts.json` situs utama bila ada, kalau tidak dipakai cuplikan indeks. Cadangan lokal: `data/blog-index.json`.
+
+## Tampilan
+Token warna, font (Plus Jakarta Sans), logo, header, dan footer disamakan dengan `css/style.css` situs utama. Bila desain situs utama berubah, samakan blok `:root` di `css/search.css`.
 
 ## Tab AI (gaya Naver) dan sambungan ke ai.gowithdme.com
 Setelah mencari, halaman berubah menjadi hasil dengan tab **AI** (bawaan), Semua, Event, Gunung, Blog, Halaman. Tab AI menampilkan jawaban ringkas (kalimat tebal, tabel, langkah bernomor, chip sumber), kartu Sumber, tombol Salin/Bagikan, saran lanjutan, dan tombol **Lanjutkan di GoWithDME AI** yang membuka `ai.gowithdme.com/?q=...&mode=...` langsung dengan pertanyaan itu.

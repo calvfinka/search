@@ -1,9 +1,19 @@
 // Satu-satunya berkas yang perlu diubah untuk menyambung ke situs induk dan AI.
 window.SX_CONFIG = {
   SITE: "https://gowithdme.com",
-  // Sumber data (GitHub Pages mengirim CORS terbuka). Gagal -> pakai salinan di data/.
+  // Event: "live" = Supabase langsung (event baru muncul seketika), lalu EVENTS_URL, lalu salinan data/.
+  //        "static" = EVENTS_URL dulu (tanpa egress Supabase, tertunda sampai ±1 jam), Supabase hanya cadangan.
+  EVENTS_SOURCE: "live",
+  // Kunci anon (publik) yang sama dengan js/config.js di situs utama; akses dijaga RLS. Jangan taruh service role key di sini.
+  SUPABASE_URL: "https://jhqkylnqvhrljpaknjcg.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_WEpourxfk4IKga2XyxKucQ_hkmxuJnY",
+  // Blog sudah pindah ke subdomain sendiri.
+  BLOG_URL: "https://blog.gowithdme.com",
+  // Sumber cadangan (GitHub Pages mengirim CORS terbuka). Gagal -> pakai salinan di data/.
   EVENTS_URL: "https://gowithdme.com/data/events.json",
   POSTS_URL:  "https://gowithdme.com/data/posts.json",
+  // Daftar tulisan blog terbaru (dibangun repo gowithdme-blog tiap tulisan terbit). Isi lengkap diambil dari POSTS_URL bila ada, kalau tidak dipakai cuplikan indeks.
+  BLOG_INDEX_URL: "https://blog.gowithdme.com/index.json",
   // Worker AI yang sama dengan ai.gowithdme.com (repo "ai", folder worker/). Mode "search" menjawab ringkas dari hasil pencarian.
   // Kosong atau gagal = tab AI memakai ringkasan lokal (tabel hasil teratas), tanpa error.
   AI_ENDPOINT: "https://dme-ai.calvfinka.workers.dev",

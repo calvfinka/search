@@ -1,9 +1,12 @@
 /* Tab AI: jawaban dari Worker AI (mode "search") atau, bila gagal/kosong, ringkasan lokal berupa tabel hasil teratas. */
 (function(){
 const C=window.SX_CONFIG;
-const SAFE=/^https:\/\/gowithdme\.com\/[A-Za-z0-9\-._~\/?=#%&]*$/;
+const SAFE=/^https:\/\/(?:blog\.)?gowithdme\.com\/[A-Za-z0-9\-._~\/?=#%&]*$/;
 const fmt=d=>d?new Date(d+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):"";
 const cell=s=>String(s||"").replace(/[|\n\r]/g," ").trim();
+// Worker AI hanya menerima tautan gowithdme.com: tulisan blog dikirim dengan tautan lama (gowithdme.com/blog/...), lalu dipetakan balik ke blog.gowithdme.com.
+const BLOG=(C.BLOG_URL||"https://blog.gowithdme.com")+"/";
+const toWorker=u=>u.startsWith(BLOG)?C.SITE+"/blog/"+u.slice(BLOG.length):u;
 const toSrc=r=>({title:r.title,type:r.type,date:r.date||"",meta:(r.meta||[]).slice(0,3),desc:(r.desc||"").slice(0,220),url:r.url,img:r.img||""});
 
 function local(q,res){
@@ -20,17 +23,17 @@ function keep(q,v){try{sessionStorage.setItem(ckey(q),JSON.stringify({t:Date.now
 async function answer(q,res){
  const hit=cached(q);if(hit)return hit;
  if(!C.AI_ENDPOINT)return local(q,res);
- const ctx=res.slice(0,6).map(toSrc);
+ const ctx=res.slice(0,6).map(toSrc),back=new Map(ctx.map(x=>[toWorker(x.url),x.url]));
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),C.AI_TIMEOUT_MS||25000);
  try{
   const r=await fetch(C.AI_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},signal:ctl.signal,
-   body:JSON.stringify({mode:"search",history:[{role:"user",content:q.slice(0,200)}],ctx:ctx.map(({img,...x})=>x)})});
+   body:JSON.stringify({mode:"search",history:[{role:"user",content:q.slice(0,200)}],ctx:ctx.map(({img,...x})=>({...x,url:toWorker(x.url)}))})});
   if(!r.ok)throw 0;
   const j=await r.json();if(!j||!j.text)throw 0;
   // Sumber dipercaya hanya jika tautannya milik gowithdme.com; gambar diambil dari hasil lokal dengan URL yang sama.
   const img=new Map(res.map(x=>[x.url,x.img||""]));
   const sources=(Array.isArray(j.sources)?j.sources:ctx).filter(s=>s&&typeof s.url==="string"&&SAFE.test(s.url))
-   .map(s=>({title:String(s.title||""),type:String(s.type||""),date:String(s.date||""),meta:Array.isArray(s.meta)?s.meta.slice(0,3).map(String):[],desc:String(s.desc||""),url:s.url,img:img.get(s.url)||""}));
+   .map(s=>{const url=back.get(s.url)||s.url;return {title:String(s.title||""),type:String(s.type||""),date:String(s.date||""),meta:Array.isArray(s.meta)?s.meta.slice(0,3).map(String):[],desc:String(s.desc||""),url,img:img.get(url)||""}});
   const v={text:String(j.text),sources,ai:true};keep(q,v);return v;
  }catch(_){return local(q,res)}
  finally{clearTimeout(timer)}
