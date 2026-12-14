@@ -7,6 +7,8 @@ window.SX_CONFIG = {
   // Kunci anon (publik) yang sama dengan js/config.js di situs utama; akses dijaga RLS. Jangan taruh service role key di sini.
   SUPABASE_URL: "https://jhqkylnqvhrljpaknjcg.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_WEpourxfk4IKga2XyxKucQ_hkmxuJnY",
+  // Halaman artis (repo gowithdme-artis). {slug} diganti slug artis. SESUAIKAN bila alamat halaman artis berbeda.
+  ARTIST_URL: "https://artis.gowithdme.com/{slug}",
   // Blog sudah pindah ke subdomain sendiri.
   BLOG_URL: "https://blog.gowithdme.com",
   // Sumber cadangan (GitHub Pages mengirim CORS terbuka). Gagal -> pakai salinan di data/.

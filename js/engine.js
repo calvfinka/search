@@ -10,10 +10,17 @@ const PAGES=[
  ["Cari teman jalan","id/teman","Ajakan barengan nonton konser atau mendaki","teman barengan ajakan"],
  ["Komunitas","id/komunitas","Forum dan grup per kota","komunitas forum grup"],
  ["Ajukan event atau open trip","id/ajukan","Kirim event untuk ditinjau admin","ajukan submit tambah event"],
- ["Bantuan dan FAQ","id/bantuan","Pertanyaan umum dan kontak","bantuan faq kontak"]
+ ["Bantuan dan FAQ","id/bantuan","Pertanyaan umum dan kontak","bantuan faq kontak"],
+ ["Paling sering manggung","id/paling-sering-manggung","Peringkat artis dan band paling sering manggung minggu ini","artis band manggung peringkat ranking raja panggung populer"],
+ ["Developers dan API","id/developers","API data event dan paling sering manggung untuk developer","developer api data integrasi"],
+ ["GoWithDME AI (Dea)","https://ai.gowithdme.com/","Asisten AI untuk tanya event, gunung, dan rencana trip","ai dea chatbot asisten tanya rencana trip"],
+ ["Temp Mail GoWithDME","https://tempmail.gowithdme.com/","Email sementara gratis, terima kode verifikasi tanpa daftar","tempmail temp mail email sementara sekali pakai inbox verifikasi otp"],
+ ["Blog GoWithDME","https://blog.gowithdme.com/","Berita, ulasan, dan tips konser, festival, dan gunung","blog berita artikel ulasan tips"],
+ ["Template Blogger","https://template.gowithdme.com/","Template Blogger siap pakai, preview dan unduh setelah login","template blogger tema download unduh gwm drama"],
+ ["GWM Search","https://search.gowithdme.com/","Mesin pencari seluruh ekosistem GoWithDME","search pencarian cari"]
 ];
 const abs=u=>!u?"":/^https?:\/\//i.test(u)?u:C.SITE+"/"+String(u).replace(/^\/+/,"");
-function build(events,posts,pages){
+function build(events,posts,pages,artists,places){
  const d=[];const site=C.SITE;
  (events||[]).filter(e=>!e.status||e.status==="published").forEach(e=>{
   const city=typeof e.city==="object"&&e.city?e.city.name:(e.city||"");
@@ -27,7 +34,13 @@ function build(events,posts,pages){
  (posts||[]).forEach(p=>d.push({type:"blog",cat:p.category,title:p.title,
   desc:strip(p.body).slice(0,400),url:`${C.BLOG_URL||"https://blog.gowithdme.com"}/${p.category}/${p.slug}`,img:"",date:(p.published_at||"").slice(0,10),
   meta:[p.category],extra:(p.tags||[]).toString()+" "+strip(p.body).slice(0,3000),boost:0}));
- PAGES.forEach(p=>d.push({type:"page",title:p[0],desc:p[2],url:`${site}/${p[1]}`,img:"",date:"",meta:[],extra:p[3],boost:0}));
+ (artists||[]).forEach(a=>{const nm=a.nama_panggung||a.name;if(!nm||!a.slug)return;
+  d.push({type:"artis",cat:a.kind==="band"?"band":"",title:nm,desc:a.bio_singkat||"",url:(C.ARTIST_URL||"https://artis.gowithdme.com/{slug}").replace("{slug}",encodeURIComponent(a.slug)),img:"",date:"",
+   meta:[a.genre,a.kota_asal,a.label].filter(Boolean),extra:[a.name,a.nama_asli,(a.aliases||[]).join(" "),a.genre,a.kota_asal].filter(Boolean).join(" "),boost:a.kind==="band"?2:0})});
+ (places||[]).forEach(p=>{if(!p.name)return;
+  d.push({type:"tempat",cat:p.category||"",title:p.name,desc:p.description||"",url:p.maps_url||p.source_url||`${site}/id/`,img:"",date:"",
+   meta:[p.city,p.area,p.address].filter(Boolean),extra:[p.category,(p.tags||[]).join(" "),p.city,p.area].filter(Boolean).join(" "),boost:0})});
+ PAGES.forEach(p=>d.push({type:"page",title:p[0],desc:p[2],url:/^https?:/.test(p[1])?p[1]:`${site}/${p[1]}`,img:"",date:"",meta:[],extra:p[3],boost:0}));
  d.forEach(x=>{x.nt=norm(x.title);x.nb=norm(x.desc+" "+x.meta.join(" ")+" "+x.extra);x.ws=[...new Set((x.nt+" "+x.nb.slice(0,1500)).split(" "))];});
  return d;
 }
@@ -56,7 +69,18 @@ async function getEvents(){
 }
 /* Blog: indeks blog.gowithdme.com/index.json ({posts:[{k:"kategori/alamat",t,c,d,x}]}) jadi daftar utama (tulisan baru ikut),
    isi lengkap dicocokkan dari posts.json situs utama untuk pencarian yang lebih dalam. Indeks gagal -> pakai posts.json saja. */
+/* Blog langsung dari Supabase (tabel blog_posts, hanya status=published, anon boleh baca). Tulisan baru tercari seketika. */
+const BCOLS="title,slug,category,published_at,tags,body";
+const liveBlog=()=>fetchJSON(C.SUPABASE_URL+"/rest/v1/blog_posts?select="+BCOLS+"&status=eq.published&order=published_at.desc&limit=1000",
+ {apikey:C.SUPABASE_ANON_KEY,Authorization:"Bearer "+C.SUPABASE_ANON_KEY}).then(r=>r.filter(p=>p.slug&&p.title).map(p=>({...p,body:String(p.body||"").slice(0,4000)})));
 async function getPosts(){
+ if(C.SUPABASE_URL&&C.SUPABASE_ANON_KEY&&C.EVENTS_SOURCE!=="static"){
+  const c=cacheGet("sx_bl");if(c)return c;
+  try{const v=await liveBlog();if(v.length){cachePut("sx_bl",v);return v}}catch(_){}
+ }
+ return getPostsStatic();
+}
+async function getPostsStatic(){
  const old=await getJSON(C.POSTS_URL,"data/posts.json","sx_po");
  let idx=cacheGet("sx_bi");
  if(!idx){for(const u of [C.BLOG_INDEX_URL,"data/blog-index.json"]){if(!u)continue;
@@ -66,11 +90,27 @@ async function getPosts(){
  return idx.map(i=>{const [cat,slug]=String(i.k).split("/"),o=body.get(i.k);
   return {category:i.c||cat,slug:slug||"",title:i.t,published_at:i.d,body:o?o.body:i.x,tags:o?o.tags:[]}}).filter(p=>p.slug&&p.title);
 }
+/* Artis (status aktif) + alias, dan tempat (active), langsung dari Supabase; gagal = kosong, tidak mengganggu yang lain. */
+const SBH=()=>({apikey:C.SUPABASE_ANON_KEY,Authorization:"Bearer "+C.SUPABASE_ANON_KEY});
+async function getArtists(){
+ if(!(C.SUPABASE_URL&&C.SUPABASE_ANON_KEY))return [];
+ const c=cacheGet("sx_ar");if(c)return c;
+ try{const [rows,al]=await Promise.all([
+   fetchJSON(C.SUPABASE_URL+"/rest/v1/artists?select=id,name,slug,kind,nama_panggung,nama_asli,genre,kota_asal,bio_singkat,label&status=eq.aktif&limit=2000",SBH()),
+   fetchJSON(C.SUPABASE_URL+"/rest/v1/artist_alias?select=artist_id,nama_lain&limit=5000",SBH()).catch(()=>[])]);
+  const m={};al.forEach(x=>{(m[x.artist_id]=m[x.artist_id]||[]).push(x.nama_lain)});
+  const v=rows.map(r=>({...r,aliases:m[r.id]||[]}));cachePut("sx_ar",v);return v}catch(_){return []}
+}
+async function getPlaces(){
+ if(!(C.SUPABASE_URL&&C.SUPABASE_ANON_KEY))return [];
+ const c=cacheGet("sx_pl");if(c)return c;
+ try{const v=await fetchJSON(C.SUPABASE_URL+"/rest/v1/places?select=name,category,city,area,address,tags,description,maps_url,source_url&active=eq.true&limit=2000",SBH());cachePut("sx_pl",v);return v}catch(_){return []}
+}
 let SYN={},DOCS=null;
 async function load(){
  if(DOCS)return DOCS;
- const [ev,po,sy]=await Promise.all([getEvents(),getPosts(),getJSON("data/synonyms.json","data/synonyms.json","sx_sy")]);
- SYN=sy||{};DOCS=build(ev.rows,po,ev.pages&&new Set(ev.pages));return DOCS;
+ const [ev,po,sy,ar,pl]=await Promise.all([getEvents(),getPosts(),getJSON("data/synonyms.json","data/synonyms.json","sx_sy"),getArtists(),getPlaces()]);
+ SYN=sy||{};DOCS=build(ev.rows,po,ev.pages&&new Set(ev.pages),ar,pl);return DOCS;
 }
 function lev1(a,b){
  if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,e=0;

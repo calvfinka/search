@@ -7,7 +7,7 @@ Mesin pencari statis untuk ekosistem GoWithDME (event, gunung, blog, halaman). M
 CNAME                 search.gowithdme.com (GitHub Pages)
 index.html            beranda + hasil (satu halaman, rute ?q=...&tab=...)
 404.html  robots.txt  manifest.webmanifest  opensearch.xml (bisa ditambah ke browser sebagai mesin cari)
-css/search.css        tampilan (terang/gelap otomatis)
+css/search.css        tampilan (tema terang saja)
 js/config.js          SATU-SATUNYA tempat sambungan ke gowithdme.com
 js/engine.js          muat data, normalisasi, skor, sinonim, toleransi salah ketik, saran
 js/answer.js          jawaban AI dari Worker (mode "search") atau ringkasan lokal bila AI mati
@@ -31,10 +31,13 @@ Event dibaca **langsung dari Supabase situs utama** (`EVENTS_SOURCE: "live"` di 
 
 **Tautan event baru tidak 404:** halaman statis `/id/e/<slug>` baru ada setelah workflow situs utama membangun ulang. Mesin membandingkan slug dengan `events.json` situs utama; event yang belum ada di sana ditautkan ke `gowithdme.com/id/event?e=<slug>` (halaman Event membukanya langsung). Bila `events.json` tidak terjangkau, event yang dibuat < 24 jam lalu diperlakukan sebagai baru.
 
-**Blog** sudah pindah: tautan memakai `BLOG_URL` (`https://blog.gowithdme.com/<kategori>/<slug>`). Daftar tulisan dibaca dari `https://blog.gowithdme.com/index.json` (`BLOG_INDEX_URL`), jadi tulisan baru ikut tercari setelah build blog selesai. Isi lengkap dicocokkan dari `posts.json` situs utama bila ada, kalau tidak dipakai cuplikan indeks. Cadangan lokal: `data/blog-index.json`.
+**Blog** juga dibaca langsung dari Supabase (`blog_posts`, `status=published`), jadi tulisan baru tercari seketika tanpa deploy; bila Supabase gagal, jatuh ke jalur lama di bawah. **Blog** sudah pindah: tautan memakai `BLOG_URL` (`https://blog.gowithdme.com/<kategori>/<slug>`). Daftar tulisan dibaca dari `https://blog.gowithdme.com/index.json` (`BLOG_INDEX_URL`), jadi tulisan baru ikut tercari setelah build blog selesai. Isi lengkap dicocokkan dari `posts.json` situs utama bila ada, kalau tidak dipakai cuplikan indeks. Cadangan lokal: `data/blog-index.json`.
+
+## Cakupan ekosistem
+Event, gunung, blog, **artis** (`artists` + `artist_alias`, status aktif), **tempat** (`places`, active), dan halaman layanan (AI, Temp Mail, Blog, Template, Developers, Paling sering manggung) semuanya tercari. Artis, tempat, dan blog dibaca langsung dari Supabase (kunci anon, dijaga RLS), jadi data baru langsung muncul. Panel admin, login, pesan, dan profil sengaja tidak diindeks. Alamat halaman artis diatur di `ARTIST_URL` (`js/config.js`).
 
 ## Tampilan
-Token warna, font (Plus Jakarta Sans), logo, header, dan footer disamakan dengan `css/style.css` situs utama. Bila desain situs utama berubah, samakan blok `:root` di `css/search.css`.
+Hanya tema terang (mode gelap dihapus). Token warna, font (Plus Jakarta Sans), logo, header, dan footer disamakan dengan `css/style.css` situs utama. Bila desain situs utama berubah, samakan blok `:root` di `css/search.css`.
 
 ## Tab AI (gaya Naver) dan sambungan ke ai.gowithdme.com
 Setelah mencari, halaman berubah menjadi hasil dengan tab **AI** (bawaan), Semua, Event, Gunung, Blog, Halaman. Tab AI menampilkan jawaban ringkas (kalimat tebal, tabel, langkah bernomor, chip sumber), kartu Sumber, tombol Salin/Bagikan, saran lanjutan, dan tombol **Lanjutkan di GoWithDME AI** yang membuka `ai.gowithdme.com/?q=...&mode=...` langsung dengan pertanyaan itu.

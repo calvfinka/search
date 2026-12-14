@@ -1,20 +1,12 @@
 (function(){
 const C=window.SX_CONFIG,$=id=>document.getElementById(id),D=$("drawer");
-const TABS=[["ai","AI"],["all","Semua"],["event","Event"],["gunung","Gunung"],["blog","Blog"],["page","Halaman"]];
-const LABEL={event:"Event",gunung:"Gunung",blog:"Blog",page:"Halaman"};
+const TABS=[["ai","AI"],["all","Semua"],["event","Event"],["gunung","Gunung"],["artis","Artis"],["tempat","Tempat"],["blog","Blog"],["page","Layanan"]];
+const LABEL={event:"Event",gunung:"Gunung",artis:"Artis",tempat:"Tempat",blog:"Blog",page:"Layanan"};
 let q="",tab="ai",shown=0,results=[],reqId=0;
 const esc=s=>(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=d=>d?new Date(d+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):"";
 function hl(t,terms){let o=esc(t);terms.filter(w=>w.length>1).forEach(w=>{try{o=o.replace(new RegExp("(?<![\\p{L}\\p{N}])("+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","giu"),"<mark>$1</mark>")}catch(_){}});return o}
 
-/* ---------- tema ---------- */
-function setTheme(t,save){
- const r=document.documentElement;t==="auto"?r.removeAttribute("data-theme"):r.setAttribute("data-theme",t);
- if(save)try{t==="auto"?localStorage.removeItem("sx_theme"):localStorage.setItem("sx_theme",t)}catch(_){}
- document.querySelectorAll("#themeSeg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.t===t)));
-}
-let th="auto";try{th=localStorage.getItem("sx_theme")||"auto"}catch(_){}setTheme(th,false);
-$("themeSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTheme(b.dataset.t,true)});
 
 /* ---------- riwayat (hanya di perangkat) ---------- */
 const HK="sx_hist";
@@ -155,6 +147,7 @@ function ldItem(d,i){
   if(d.date)it.item.startDate=d.date;
   if(d.meta&&d.meta[0])it.item.location={"@type":"Place","name":d.meta[0]};
  }else if(d.type==="blog")it.item=Object.assign({"@type":"Article"},base);
+ else if(d.type==="artis")it.item=Object.assign({"@type":"MusicGroup"},base);
  else it.item=Object.assign({"@type":"WebPage"},base);
  return it;
 }

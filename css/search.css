@@ -3,8 +3,6 @@
 --brand:#0E5A46;--brand-ink:#FFFFFF;--accent:#E4501A;--accent-ink:#FFFFFF;--blue:var(--brand);--chip:#EEF4F1;--h1a:var(--brand);--h1b:var(--accent);
 --f:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--hh:56px;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#161618;--side:#1E1E21;--ink:#F5F5F7;--mute:#A1A1A6;--faint:#6E6E73;--line:#2C2C30;--hover:#2A2A2E;--sel:#17332B;--field:#26262A;--brand:#4FC9A4;--brand-ink:#062A20;--accent:#FF6A33;--accent-ink:#1A0A03;--chip:#1B2B26;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#161618;--side:#1E1E21;--ink:#F5F5F7;--mute:#A1A1A6;--faint:#6E6E73;--line:#2C2C30;--hover:#2A2A2E;--sel:#17332B;--field:#26262A;--brand:#4FC9A4;--brand-ink:#062A20;--accent:#FF6A33;--accent-ink:#1A0A03;--chip:#1B2B26;color-scheme:dark}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--hh) + 56px + var(--sat))}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--f);-webkit-font-smoothing:antialiased;min-height:100dvh;display:flex;flex-direction:column}
 button,input,textarea{font-family:inherit}
@@ -53,9 +51,6 @@ main:focus{outline:none}
 .nav a{display:block;padding:11px 10px;border-radius:10px;text-decoration:none;font-size:15px}.nav a:hover{background:var(--field)}
 .nav a::after{content:" ↗";color:var(--mute);font-size:12px}
 .lnk{all:unset;cursor:pointer;color:var(--blue);font-size:13px;padding:8px 10px}
-.seg{display:flex;background:var(--field);border-radius:12px;padding:3px}
-.seg button{all:unset;box-sizing:border-box;flex:1;text-align:center;padding:8px 4px;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;color:var(--mute)}
-.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .df{padding:12px 14px calc(14px + var(--sab));border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
 .df p{margin:8px 0 0}.df .note{font-size:12px}
 .login{display:block;text-align:center;text-decoration:none;font-weight:700;padding:11px;border-radius:22px;background:var(--brand);color:var(--brand-ink)}
